@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BBVA Quiz App</title>
+  <style>
+    body { font-family: Arial; background:#f4f4f4; padding:20px; }
+    #app { max-width:600px; margin:auto; background:white; padding:20px; border-radius:10px; }
+    button { width:100%; padding:10px; margin-top:10px; border:none; border-radius:8px; cursor:pointer; font-size:16px; }
+    .correct { color:green; font-weight:bold; }
+    .wrong { color:red; font-weight:bold; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <h2>Quiz Norma de Testing</h2>
+  <input type="file" id="fileInput" />
+  <p id="status"></p>
+  <div id="menu">
+    <button onclick="startPractice()" style="background:#4ea5ff;">Modo Práctica</button>
+    <button onclick="startExam()" style="background:#34c759;">Modo Examen</button>
+  </div>
+  <div id="quiz" style="display:none;"></div>
+</div>
+
+<script>
+let preguntas = [];
+let usadas = [];
+let examenRespuestas = [];
+let modo = "";
+
+// Cargar JSON
+fileInput.addEventListener('change', function(e){
+    const file = e.target.files[0];
+    const reader = new FileReader();
+    reader.onload = function(ev){
+        const data = JSON.parse(ev.target.result);
+        preguntas = data.questions;
+        usadas = [];
+        document.getElementById("status").innerHTML = "Preguntas cargadas: " + preguntas.length;
+    }
+    reader.readAsText(file);
+});
+
+function randomPregunta(){
+  if(usadas.length === preguntas.length) return null;
+  let p;
+  do { p = preguntas[Math.floor(Math.random()*preguntas.length)]; }
+  while(usadas.includes(p));
+  usadas.push(p);
+  return p;
+}
+
+function startPractice(){
+  if(preguntas.length === 0){ alert("Carga un JSON primero"); return; }
+  modo = "practica";
+  usadas = [];
+  document.getElementById("quiz").style.display="block";
+  siguientePregunta();
+}
+
+function startExam(){
+  if(preguntas.length === 0){ alert("Carga un JSON primero"); return; }
+  modo = "examen";
+  usadas = [];
+  examenRespuestas = [];
+  document.getElementById("quiz").style.display="block";
+  siguientePregunta();
+}
+
+function siguientePregunta(){
+  const p = randomPregunta();
+  const div = document.getElementById('quiz');
+  if(!p){
+    if(modo === "examen") finalizarExamen();
+    else div.innerHTML = "<h3>Fin de práctica</h3>";
+    return;
+  }
+
+  let html = `<h3>${p.question}</h3>`;
+  p.options.forEach(op=>{
+    html += `<button onclick=\"responder('${op.replace(/'/g, "&#39;")}', '${p.correct.replace(/'/g, "&#39;")}', ${modo==='examen'} )\">${op}</button>`;
+  });
+  div.innerHTML = html;
+}
+
+function responder(sel, correct, esExamen){
+  const div = document.getElementById('quiz');
+
+  if(esExamen){
+    examenRespuestas.push(sel === correct);
+    siguientePregunta();
+    return;
+  }
+
+  if(sel === correct){
+    div.innerHTML += `<p class='correct'>✔ Correcto</p>`;
+  } else {
+    div.innerHTML += `<p class='wrong'>✘ Incorrecto. Respuesta correcta: ${correct}</p>`;
+  }
+
+  setTimeout(siguientePregunta, 1200);
+}
+
+function finalizarExamen(){
+  const correctas = examenRespuestas.filter(x=>x).length;
+  const total = examenRespuestas.length;
+  const prom = ((correctas/total)*100).toFixed(2);
+
+  document.getElementById('quiz').innerHTML = `
+    <h3>Resultados del examen</h3>
+    <p>Correctas: ${correctas} / ${total}</p>
+    <p>Promedio: <b>${prom}%</b></p>
+  `;
+}
+</script>
+</body>
+</html>
